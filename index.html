@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宇宙投感站 | Cosmic Resonance Station</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #000000;
+            --bg-accent: #050510;
+            --glow-white: rgba(255, 255, 255, 0.8);
+            --glow-gold: rgba(212, 175, 55, 0.5);
+            --glow-blue: rgba(173, 216, 230, 0.8);
+            --transition-smooth: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+
+        body, html { 
+            height: 100%; 
+            width: 100%; 
+            overflow: hidden;
+            background: #000;
+            font-family: 'Inter', sans-serif; 
+            color: #fff;
+            user-select: none;
+            -webkit-user-select: none;
+            scroll-behavior: smooth;
+        }
+
+        .intro-screen {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+            opacity: 1;
+            transition: opacity 1.5s ease-out;
+        }
+
+        .intro-text {
+            font-size: clamp(1rem, 3.5vw, 2rem);
+            font-weight: 200;
+            letter-spacing: 0.2em;
+            color: #fff;
+            text-align: center;
+            opacity: 0;
+            filter: blur(12px);
+            transform: scale(0.8);
+            white-space: nowrap;
+            text-shadow: 0 0 10px rgba(255,255,255,0.3);
+        }
+
+        .text1 { animation: fadeIn 2s ease-out forwards; }
+        .text2 { animation: fadeIn 2s ease-out 2s forwards; }
+
+        @keyframes fadeIn {
+            0% { opacity: 0; filter: blur(12px); transform: scale(0.8); }
+            100% { opacity: 1; filter: blur(0); transform: scale(1); }
+        }
+
+        #intro-particles {
+            position: fixed;
+            inset: 0;
+            z-index: 9998;
+            pointer-events: none;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-3px); }
+            75% { transform: translateX(3px); }
+        }
+
+        .coin {
+            position: absolute; 
+            width: 20px; 
+            height: 20px;
+            background: radial-gradient(circle at 30% 30%, #fff, #ffd54f);
+            border-radius: 50%;
+            box-shadow: 0 0 20px #ffd54f, 0 0 40px #ffd54f;
+            pointer-events: none;
+            z-index: 20;
+            animation: coinRotate 0.6s linear infinite;
+        }
+        @keyframes coinRotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #bg-canvas { 
+            position: fixed; 
+            inset: 0; 
+            z-index: 1; 
+            opacity: 0; 
+            transition: opacity 1.5s ease-out; 
+        }
+        #fx-canvas { 
+            position: fixed; 
+            inset: 0; 
+            z-index: 2; 
+            pointer-events: none;
+            mix-blend-mode: screen;
+        }
+
+        #stars-container { 
+            position: absolute; 
+            inset: 0; 
+            z-index: 3; 
+            pointer-events: none; 
+        }
+        .settled-star {
+            position: absolute; 
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 15px #fff, 0 0 30px rgba(80,160,255,0.7);
+            animation: star-twinkle 3s infinite ease-in-out;
+            z-index: 4;
+        }
+        .wish-star { width: 12px; height: 12px; }
+        @keyframes star-twinkle {
+            0%, 100% {opacity: 0.4; transform: scale(0.8);}
+            50% {opacity: 1; transform: scale(1.2);}
+        }
+
+        .ui-layer { 
+            position: relative; 
+            z-index: 10; 
+            height: 100%; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 0 20px;
+            opacity: 0;
+            transition: opacity 1.5s ease-out 0.5s;
+        }
+
+        .input-group { 
+            text-align: center; 
+            transition: var(--transition-smooth); 
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 80px;
+        }
+
+        #main-input {
+            background: transparent; 
+            border: none; 
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            color: #fff; 
+            font-size: clamp(1.2rem, 4vw, 1.8rem);
+            font-weight: 100; 
+            text-align: center;
+            width: 100%; 
+            padding: 15px; 
+            outline: none; 
+            letter-spacing: 0.2em;
+            transition: border-color 0.3s ease;
+            text-shadow: 0 0 5px rgba(255,255,255,0.2);
+        }
+
+        #main-input:focus { border-color: var(--glow-gold); }
+        #main-input::placeholder { color: rgba(255,255,255,0.4); }
+
+        .preset-tags { 
+            margin-top: 30px; 
+            display: flex; 
+            gap: 12px; 
+            justify-content: center; 
+            flex-wrap: wrap; 
+            padding: 0 10px;
+        }
+
+        .tag {
+            padding: 8px 16px; 
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.6);
+            background: rgba(255,255,255,0.05); 
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            cursor: pointer; 
+            transition: var(--transition-smooth); 
+            letter-spacing: 0.1em;
+        }
+
+        .tag:hover {
+            background: rgba(212, 175, 55, 0.15); 
+            color: #ffd54f; 
+            border-color: #ffd54f; 
+            transform: translateY(-2px);
+        }
+
+        .bottom-slot {
+            position: absolute; 
+            bottom: 10%; 
+            width: min(150px, 30%); 
+            height: 3px;
+            background: transparent;
+            border-radius: 10px;
+            box-shadow: none;
+        }
+
+        .bottom-slot::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 2px;
+            background: #add8e6;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #add8e6, 0 0 20px #87ceeb;
+            opacity: 0.7;
+            animation: blue-pulse 4s infinite ease-in-out;
+        }
+
+        @keyframes blue-pulse { 
+            0%, 100% { opacity: 0.5; } 
+            50% { opacity: 0.9; } 
+        }
+
+        #narration {
+            position: absolute; 
+            top: 25%; 
+            width: 90%; 
+            max-width: 600px;
+            text-align: center;
+            font-size: clamp(1rem, 3vw, 1.2rem); 
+            font-weight: 200; 
+            letter-spacing: 0.15em;
+            line-height: 1.8;
+            color: rgba(255,255,255,0.9); 
+            opacity: 0; 
+            transition: opacity 2s ease;
+            text-shadow: 0 0 15px rgba(255,255,255,0.3);
+        }
+
+        .tribute {
+            position: absolute; 
+            bottom: 20px; 
+            font-size: 0.65rem;
+            color: rgba(255,255,255,0.3);
+            letter-spacing: 0.1em;
+            text-align: center;
+            padding: 0 10px;
+            max-width: 90%;
+        }
+
+        .hidden { 
+            opacity: 0 !important; 
+            pointer-events: none !important; 
+            transform: scale(0.9) !important; 
+        }
+        .visible { 
+            opacity: 1 !important; 
+        }
+    </style>
+</head>
+<body>
+
+    <div id="intro-screen" class="intro-screen">
+        <div class="intro-text text1">这里是宇宙深处，万物静默，唯有星辰在听。</div>
+        <div class="intro-text text2">把烦恼丢进黑洞，或向星河许个愿。</div>
+    </div>
+    <canvas id="intro-particles"></canvas>
+
+    <canvas id="bg-canvas"></canvas>
+    <canvas id="fx-canvas"></canvas>
+    <div id="stars-container"></div>
+    <div id="coin-stage"></div>
+
+    <div class="ui-layer">
+        <div id="narration"></div>
+        <div class="input-group" id="input-area">
+            <input type="text" id="main-input" placeholder="输入烦恼或心愿" maxlength="30" autofocus>
+            <div class="preset-tags" id="tag-box">
+                <div class="tag" onclick="quickDrop('愿家人平安健康',true, this)">家人安康</div>
+                <div class="tag" onclick="quickDrop('愿事事顺心如意',true, this)">万事顺意</div>
+                <div class="tag" onclick="quickDrop('希望暴富变有钱',true, this)">暴富发财</div>
+                <div class="tag" onclick="quickDrop('想要岁岁年年平安',true, this)">岁岁平安</div>
+                <div class="tag" onclick="quickDrop('摆脱焦虑停止内耗',false, this)">告别内耗</div>
+                <div class="tag" onclick="quickDrop('忘记难过不开心',false, this)">忘掉难过</div>
+                <div class="tag" onclick="quickDrop('放下工作生活压力',false, this)">卸下压力</div>
+                <div class="tag" onclick="quickDrop('远离人际烦心事',false, this)">远离纷扰</div>
+            </div>
+        </div>
+        <div class="bottom-slot"></div>
+        <div class="tribute">在这个浮躁的世界，谢谢你愿意对自己温柔。致敬星露谷的纯真。</div>
+    </div>
+
+    <script>
+        // ===================== 开场粒子系统 =====================
+        const introScreen = document.getElementById('intro-screen');
+        const introCanvas = document.getElementById('intro-particles');
+        const introCtx = introCanvas.getContext('2d');
+        let introParticles = [];
+        let introAnimationId = null;
+
+        function resizeIntroCanvas() {
+            introCanvas.width = window.innerWidth;
+            introCanvas.height = window.innerHeight;
+        }
+        resizeIntroCanvas();
+        window.addEventListener('resize', resizeIntroCanvas);
+
+        class IntroParticle {
+            constructor(x, y) {
+                this.x = x; this.y = y;
+                this.vx = (Math.random() - 0.5) * 12;
+                this.vy = (Math.random() - 0.5) * 12;
+                this.alpha = 1; this.decay = 0.015;
+                this.size = Math.random() * 2.5 + 1;
+            }
+            update() {
+                this.x += this.vx; this.y += this.vy;
+                this.alpha -= this.decay;
+                this.vx *= 0.98; this.vy *= 0.98;
+            }
+            draw() {
+                introCtx.fillStyle = `rgba(255,255,255,${this.alpha})`;
+                introCtx.beginPath();
+                introCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                introCtx.fill();
+            }
+        }
+
+        function textToParticles() {
+            document.querySelectorAll('.intro-text').forEach(text => {
+                const rect = text.getBoundingClientRect();
+                const cx = rect.left + rect.width/2;
+                const cy = rect.top + rect.height/2;
+                for(let i=0;i<400;i++) introParticles.push(new IntroParticle(cx, cy));
+            });
+            document.querySelectorAll('.intro-text').forEach(el => el.style.opacity = 0);
+
+            function render() {
+                introCtx.clearRect(0,0,introCanvas.width,introCanvas.height);
+                introParticles = introParticles.filter(p => p.alpha > 0);
+                introParticles.forEach(p => {p.update();p.draw()});
+                if(introParticles.length) {
+                    introAnimationId = requestAnimationFrame(render);
+                } else {
+                    cancelAnimationFrame(introAnimationId);
+                    introScreen.style.opacity = 0;
+                    setTimeout(()=>{introScreen.remove();introCanvas.remove();},1500);
+                    document.getElementById('bg-canvas').style.opacity=1;
+                    document.querySelector('.ui-layer').style.opacity=1;
+                    startMainAnimation();
+                }
+            }
+            render();
+        }
+
+        // ===================== 主星空系统 =====================
+        const bgCanvas = document.getElementById('bg-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        const fxCanvas = document.getElementById('fx-canvas');
+        const fxCtx = fxCanvas.getContext('2d');
+        const coinStage = document.getElementById('coin-stage');
+        const starsContainer = document.getElementById('stars-container');
+        const tagBox = document.getElementById('tag-box');
+
+        let width, height, stars = [], wishStarData = [];
+        let constellationLines = null;
+        let worryCount=0, wishCount=0, audioContext=null;
+        let mainBgAnimationId, mainFxAnimationId;
+        let bgMusicOscillator=null;
+        let lastFireworkType=0;
+        const activeFireworks = [];
+        const activeTrails = [];
+
+        // 动态标签池：心愿/烦恼 无限轮换
+        const wishTagPool = [
+            {text:"家人安康", val:"愿家人平安健康"},
+            {text:"万事顺意", val:"愿事事顺心如意"},
+            {text:"暴富发财", val:"希望暴富变有钱"},
+            {text:"岁岁平安", val:"想要岁岁年年平安"},
+            {text:"天天开心", val:"愿每天都开心快乐"},
+            {text:"学业有成", val:"愿学业步步高升"},
+            {text:"工作顺利", val:"愿工作顺顺利利"},
+            {text:"遇见美好", val:"愿遇见所有美好"},
+            {text:"平安喜乐", val:"愿一生平安喜乐"},
+            {text:"得偿所愿", val:"愿所有期待都实现"}
+        ];
+        const worryTagPool = [
+            {text:"告别内耗", val:"摆脱焦虑停止内耗"},
+            {text:"忘掉难过", val:"忘记难过不开心"},
+            {text:"卸下压力", val:"放下工作生活压力"},
+            {text:"远离纷扰", val:"远离人际烦心事"},
+            {text:"拒绝失眠", val:"告别失眠睡个好觉"},
+            {text:"放下过去", val:"放下所有不开心过往"},
+            {text:"摆脱疲惫", val:"摆脱身心疲惫"},
+            {text:"远离emo", val:"远离所有坏情绪"},
+            {text:"清空烦恼", val:"清空所有烦恼忧愁"},
+            {text:"治愈不开心", val:"治愈所有不开心"}
+        ];
+
+        const wishKeywords = ["愿","希望","想","祝","美好","平安","健康","暴富","发财","顺利","如意","快乐","幸福"];
+        const worryKeywords = ["烦","难过","焦虑","内耗","压力","累","痛苦","伤心","疲惫","压抑"];
+
+        function resize() {
+            width = bgCanvas.width = fxCanvas.width = window.innerWidth;
+            height = bgCanvas.height = fxCanvas.height = window.innerHeight;
+            initStars();
+        }
+        window.addEventListener('resize', resize);
+
+        function initStars() {
+            stars=[];
+            for(let i=0;i<350;i++){
+                let color = Math.random()>0.7?'gold':'white';
+                stars.push({x:Math.random()*width,y:Math.random()*height,size:Math.random()*1.8,opacity:Math.random(),speed:Math.random()*0.06,blinkSpeed:0.01+Math.random()*0.02,color});
+            }
+        }
+
+        function animateBg() {
+            bgCtx.fillStyle='#000005';
+            bgCtx.fillRect(0,0,width,height);
+            stars.forEach(s=>{
+                s.opacity+=s.blinkSpeed;
+                if(s.opacity>1||s.opacity<0)s.blinkSpeed*=-1;
+                s.y-=s.speed;
+                if(s.y<0)s.y=height;
+                bgCtx.fillStyle = s.color==='gold'?`rgba(255,215,0,${Math.abs(s.opacity)})`:`rgba(255,255,255,${Math.abs(s.opacity)})`;
+                bgCtx.beginPath();bgCtx.arc(s.x,s.y,s.size,0,Math.PI*2);bgCtx.fill();
+            });
+            mainBgAnimationId=requestAnimationFrame(animateBg);
+        }
+
+        function initBackgroundMusic() {
+            if(bgMusicOscillator)return;
+            try{initAudio();const g=audioContext.createGain();bgMusicOscillator=audioContext.createOscillator();bgMusicOscillator.type='sine';bgMusicOscillator.frequency.setValueAtTime(40,audioContext.currentTime);g.gain.setValueAtTime(0.05,audioContext.currentTime);bgMusicOscillator.connect(g);g.connect(audioContext.destination);bgMusicOscillator.start();}catch(e){}
+        }
+
+        function startMainAnimation() {resize();animateBg();updateFX();initBackgroundMusic();}
+
+        // ===================== 交互逻辑 =====================
+        const input = document.getElementById('main-input');
+        const inputArea = document.getElementById('input-area');
+        const narration = document.getElementById('narration');
+
+        input.addEventListener('keypress',e=>{
+            if(e.key==='Enter'){
+                const val=input.value.trim();
+                if(!val){showNarration(false,()=>{},true);return;}
+                const isWorry=worryKeywords.some(k=>val.includes(k));
+                const isWish=wishKeywords.some(k=>val.includes(k))&&!isWorry;
+                handleDrop(val,isWish);
+            }
+        });
+
+        // 动态替换标签：点击后随机换新标签
+        function quickDrop(text,isWish,el){
+            input.value=text;
+            handleDrop(text,isWish);
+            
+            // 随机替换当前标签
+            const pool = isWish ? wishTagPool : worryTagPool;
+            const newTag = pool[Math.floor(Math.random() * pool.length)];
+            el.innerText = newTag.text;
+            el.setAttribute('onclick', `quickDrop('${newTag.val}',${isWish},this)`);
+        }
+
+        function initAudio(){if(!audioContext)try{audioContext=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+        function playClinkSound(){if(!audioContext)return;try{const o=audioContext.createOscillator();const g=audioContext.createGain();o.type='sine';o.frequency.setValueAtTime(1200,audioContext.currentTime);o.frequency.exponentialRampToValueAtTime(400,audioContext.currentTime+0.1);g.gain.setValueAtTime(0.3,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(0.01,audioContext.currentTime+0.2);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+0.2);}catch(e){}}
+
+        function dropCoinAnimation(callback){
+            const r=input.getBoundingClientRect();
+            const x=r.left+r.width/2,y=r.top+r.height/2;
+            const coin=document.createElement('div');
+            coin.className='coin';
+            coin.style.left=x-10+'px';coin.style.top=y-10+'px';
+            coinStage.appendChild(coin);
+            const d=height*0.85-y;
+            const anim=coin.animate([{transform:'translateY(0) scale(1.2)'},{transform:`translateY(${d}px) scale(0.8)`}],{duration:600,easing:'cubic-bezier(0.45,0,1,1)'});
+            anim.onfinish=()=>{coin.remove();playClinkSound();callback();};
+        }
+
+        function handleDrop(text,isWish){
+            inputArea.classList.add('hidden');
+            isWish?wishCount++:worryCount++;
+            dropCoinAnimation(()=>{triggerFX(isWish);showNarration(isWish,()=>{input.value='';inputArea.classList.remove('hidden');});});
+        }
+
+        // 1. 治愈系心愿文案扩充 + 仅3颗心愿显示连线提示
+        function showNarration(isWish,callback,isEmpty=false){
+            if(isEmpty){narration.innerText="请写下你的心声，宇宙正在聆听✨";narration.classList.add('visible');setTimeout(()=>narration.classList.remove('visible'),2000);return;}
+            
+            // 治愈系心愿文案（无连线提示）
+            const wishes = [
+                "你的愿望已寄往群星，请静候回响。",
+                "念念不忘，必有回响，星光会为你引路。",
+                "星光已收录你的期许，温柔奔赴而来。",
+                "宇宙正将温柔的好运，悄悄藏进你的生活。",
+                "愿你的每一份期待，都能如约而至。",
+                "星河为证，你的心愿正在慢慢绽放。",
+                "所有美好，都在奔向你的路上。",
+                "时光会善待，每一个认真许愿的你。"
+            ];
+            const worries=[
+                "你放下的每一次叹息，都成了虚空中的一点微光。",
+                "烦恼已化作尘埃，宇宙已替你妥善保管。",
+                "释怀的瞬间，星河都在为你轻盈闪烁。",
+                "丢掉烦恼，星河都会为你变得温柔。",
+                "所有不开心，都被宇宙悄悄带走了。",
+                "轻装上阵，往后皆是清风明月。"
+            ];
+            let msg;
+
+            if(!isWish){
+                msg=worries[Math.floor(Math.random()*worries.length)];
+            }else{
+                // 仅3个心愿时显示连线文案
+                if(wishCount === 3){
+                    msg="三颗心愿连成星座，宇宙的回响正在奔赴而来！";
+                }else{
+                    msg=wishes[Math.floor(Math.random()*wishes.length)];
+                }
+            }
+            narration.innerText=msg;narration.classList.add('visible');
+            setTimeout(()=>{narration.classList.remove('visible');setTimeout(callback,500);},2500);
+        }
+
+        // ===================== 特效系统（环绕文字+双色冷色） =====================
+        class RichFirework {
+            constructor(x,y){
+                this.x=x;this.y=y;this.life=1;this.decay=0.007;
+                this.type=(lastFireworkType+1)%4;lastFireworkType=this.type;
+                this.colors=[
+                    ['#4fc3f7', '#81d4fa'],   // 清新蓝
+                    ['#ce93d8', '#ba68c8'],   // 梦幻紫
+                    ['#f8bbd0', '#f48fb1'],   // 温柔粉
+                    ['#81c784', '#a5d6a7']    // 清新绿
+                ][this.type];
+                this.particles=[];
+                for(let i=0;i<60;i++){
+                    let a=Math.random()*Math.PI*2;
+                    let s=4+Math.random()*10;
+                    this.particles.push({
+                        ax:Math.cos(a)*s,
+                        ay:Math.sin(a)*s,
+                        size:4+Math.random()*8,
+                        color:this.colors[Math.floor(Math.random()*2)]
+                    })
+                }
+            }
+            update(){this.life-=this.decay;return this.life>0;}
+            draw(ctx){
+                let a=this.life;
+                ctx.save();ctx.globalAlpha=a;
+                let rayLen=100*a;
+                for(let i=0;i<24;i++){
+                    let r=i/24*Math.PI*2;
+                    ctx.beginPath();
+                    ctx.moveTo(this.x,this.y);
+                    ctx.lineTo(this.x+Math.cos(r)*rayLen,this.y+Math.sin(r)*rayLen);
+                    ctx.strokeStyle=this.colors[0];
+                    ctx.lineWidth=1.5;
+                    ctx.stroke();
+                }
+                ctx.restore();
+                ctx.save();ctx.globalAlpha=a*0.85;
+                this.particles.forEach(p=>{
+                    let px=this.x+p.ax*(1-a)*24;
+                    let py=this.y+p.ay*(1-a)*24;
+                    ctx.beginPath();
+                    ctx.arc(px,py,p.size*a,0,Math.PI*2);
+                    ctx.fillStyle=p.color;
+                    ctx.fill();
+                });
+                ctx.restore();
+            }
+        }
+
+        class Trail {
+            constructor(sx,sy,tx,ty,isWish){this.sx=sx;this.sy=sy;this.tx=tx;this.ty=ty;this.progress=0;this.isWish=isWish;this.start=performance.now();this.duration=1200;}
+            update(){this.progress=Math.min((performance.now()-this.start)/this.duration,1);return this.progress<1;}
+            draw(ctx){const x=this.sx+(this.tx-this.sx)*this.progress;const y=this.sy+(this.ty-this.sy)*this.progress;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-(this.tx-this.sx)*0.15,y-(this.ty-this.sy)*0.15);ctx.strokeStyle=this.isWish?`rgba(255,255,255,${1-this.progress})`:`rgba(255,215,0,${1-this.progress})`;ctx.lineWidth=3;ctx.stroke();}
+            onComplete(){if(this.isWish){createWishStar(this.tx,this.ty);}else{activeFireworks.push(new RichFirework(this.tx,this.ty));}}
+        }
+
+        function launchWorryFirework(sx,sy){
+            const tx=width/2 + (Math.random()*200 - 100);
+            const ty=height*0.4;
+            activeTrails.push(new Trail(sx,sy,tx,ty,false));
+        }
+
+        // 集体烟花
+        function grandFinale(){
+          for(let i=0;i<5;i++){
+            setTimeout(()=>{
+              const x = width/2 + Math.random()*250 - 125;
+              const y = height*0.4;
+              activeFireworks.push(new RichFirework(x,y));
+            },i*300);
+          }
+        }
+
+        function launchShootingStar(sx,sy){const tx=Math.random()*width;const ty=height/2-(200+Math.random()*200);activeTrails.push(new Trail(sx,sy,tx,ty,true));}
+        function createWishStar(x,y){const s=document.createElement('div');s.className='settled-star wish-star';s.style.left=x+'px';s.style.top=y+'px';starsContainer.appendChild(s);wishStarData.push({x,y});setTimeout(connectWishStars,800);}
+        function connectWishStars(){constellationLines=[...wishStarData];document.body.style.animation="shake 0.5s";setTimeout(()=>document.body.style.animation="",500);}
+        
+        // 2. 每3个烦恼触发一次集体烟花（循环触发）
+        function triggerFX(isWish){
+            const cx=width/2,by=height*0.85;
+            if(!isWish){
+                // 取模运算：3、6、9...都触发
+                if(worryCount % 3 === 0){
+                    grandFinale();
+                }else{
+                    launchWorryFirework(cx,by);
+                }
+            }else{
+                launchShootingStar(cx,by);
+            }
+        }
+
+        // 统一渲染循环
+        function updateFX() {
+            fxCtx.clearRect(0,0,width,height);
+            
+            for(let i=activeTrails.length-1;i>=0;i--){
+                let t=activeTrails[i];
+                if(!t.update()){t.onComplete();activeTrails.splice(i,1);}
+                else t.draw(fxCtx);
+            }
+
+            if(constellationLines&&constellationLines.length>=2){
+                fxCtx.save();
+                fxCtx.lineWidth=1.2;
+                fxCtx.setLineDash([5,3]);
+                fxCtx.strokeStyle='rgba(80,160,255,0.85)';
+                fxCtx.shadowColor='rgba(80,160,255,0.7)';
+                fxCtx.shadowBlur=18;
+                fxCtx.beginPath();
+                fxCtx.moveTo(constellationLines[0].x,constellationLines[0].y);
+                for(let i=1;i<constellationLines.length;i++)fxCtx.lineTo(constellationLines[i].x,constellationLines[i].y);
+                fxCtx.closePath();fxCtx.stroke();fxCtx.restore();
+            }
+
+            for(let i=activeFireworks.length-1;i>=0;i--){
+                let fw=activeFireworks[i];
+                if(!fw.update())activeFireworks.splice(i,1);
+                else fw.draw(fxCtx);
+            }
+
+            mainFxAnimationId=requestAnimationFrame(updateFX);
+        }
+
+        // 启动
+        setTimeout(()=>textToParticles(),4000);
+    </script>
+</body>
+</html>
